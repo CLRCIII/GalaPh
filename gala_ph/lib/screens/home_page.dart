@@ -249,27 +249,43 @@ class _HomePageState extends State<HomePage> {
                             final event = liveEvents[index];
 
                             // Map database columns cleanly to your UI
-                            final String title = event['title'] ?? 'TBD';
-                            final String type = event['type'] ?? 'Gig';
+                            final String title =
+                                event['title']?.toString() ?? 'TBD';
+                            final String type =
+                                event['type']?.toString() ?? 'Gig';
                             final String date =
-                                event['date_string'] ?? 'Dates Pending';
+                                event['date_string']?.toString() ??
+                                'Dates Pending';
                             final String image =
-                                event['image_url'] ??
+                                event['image_url']?.toString() ??
                                 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4';
+                            final eventData = <String, String>{
+                              'title': title,
+                              'type': type,
+                              'date': date,
+                              'image': image,
+                              'venue':
+                                  event['venue']?.toString() ?? 'Main Stage',
+                              'description':
+                                  event['description']?.toString() ??
+                                  'No production description provided.',
+                              'price':
+                                  event['ticket_price_range']?.toString() ??
+                                  'Ticket Price TBD',
+                              'vendor_name':
+                                  event['ticket_vendor_name']?.toString() ??
+                                  'Buy Tickets',
+                              'vendor_url':
+                                  event['ticket_vendor_url']?.toString() ?? '',
+                            };
 
                             return InkWell(
                               onTap: () {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => EventDetailsPage(
-                                      eventData: {
-                                        'title': title,
-                                        'type': type,
-                                        'date': date,
-                                        'image': image,
-                                      },
-                                    ),
+                                    builder: (context) =>
+                                        EventDetailsPage(eventData: eventData),
                                   ),
                                 );
                               },

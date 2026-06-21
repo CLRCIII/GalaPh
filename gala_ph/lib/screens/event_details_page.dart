@@ -1,12 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart'; // 👈 1. Added url_launcher plugin
 
 class EventDetailsPage extends StatelessWidget {
-  final Map<String, String> eventData;
+  // 2. Updated data type to dynamic to accept varied data types from your database
+  final Map<String, dynamic> eventData;
 
   const EventDetailsPage({super.key, required this.eventData});
 
+  // 3. Dynamic External Redirection Process
+  Future<void> _redirectToVendor(BuildContext context, String urlString) async {
+    if (urlString.isEmpty) return;
+
+    final Uri url = Uri.parse(urlString);
+    try {
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+      } else {
+        throw 'Could not launch URL';
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.redAccent,
+          content: Text('Could not open ticket portal: $e'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    // 4. Safely pull column fields with clean fallback structures
+    final String title = eventData['title'] ?? 'Untitled Show';
+    final String type = eventData['type'] ?? 'Theatre';
+    final String date = eventData['date'] ?? 'Dates Pending';
+    final String venue = eventData['venue'] ?? 'Venue Location TBD';
+    final String image = eventData['image'] ?? '';
+    final String description =
+        eventData['description'] ?? 'No production description provided.';
+    final String price = eventData['price'] ?? 'Ticket Price TBD';
+    final String vendorName = eventData['vendor_name'] ?? 'Buy Tickets';
+    final String vendorUrl = eventData['vendor_url'] ?? '';
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
@@ -14,20 +49,31 @@ class EventDetailsPage extends StatelessWidget {
           // MAIN SCROLLABLE CONTENT
           SingleChildScrollView(
             padding: const EdgeInsets.only(
-              bottom: 100,
-            ), // Space for bottom button
+              bottom: 120,
+            ), // Room cushion padding for sticky bottom footer
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 1. HERO EVENT BANNER
                 Stack(
                   children: [
-                    Image.network(
-                      eventData['image']!,
-                      height: 350,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    ),
+                    image.isNotEmpty
+                        ? Image.network(
+                            image,
+                            height: 350,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          )
+                        : Container(
+                            height: 350,
+                            width: double.infinity,
+                            color: Colors.deepPurple[200],
+                            child: const Icon(
+                              Icons.theater_comedy,
+                              size: 80,
+                              color: Colors.white,
+                            ),
+                          ),
                     // Gradient overlay to make back button pop
                     Container(
                       height: 120,
@@ -61,7 +107,7 @@ class EventDetailsPage extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          eventData['type']!.toUpperCase(),
+                          type.toUpperCase(),
                           style: TextStyle(
                             color: Colors.deepPurple[800],
                             fontSize: 12,
@@ -71,7 +117,7 @@ class EventDetailsPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        eventData['title']!,
+                        title,
                         style: const TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w900,
@@ -82,7 +128,7 @@ class EventDetailsPage extends StatelessWidget {
                       const Divider(),
                       const SizedBox(height: 12),
 
-                      // 3. DATE & TIME INFO ROW
+                      // 3. DYNAMIC DATE INFO ROW
                       Row(
                         children: [
                           CircleAvatar(
@@ -97,7 +143,7 @@ class EventDetailsPage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                eventData['date']!,
+                                date, // 👈 Hooked to dynamic live calendar date variable string
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
@@ -116,7 +162,7 @@ class EventDetailsPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 20),
 
-                      // 4. VENUE INFO ROW
+                      // 4. DYNAMIC VENUE INFO ROW
                       Row(
                         children: [
                           CircleAvatar(
@@ -130,18 +176,11 @@ class EventDetailsPage extends StatelessWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'SM Aura Premier Hall',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
                               Text(
-                                'Taguig, Metro Manila',
-                                style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: 13,
+                                venue, // 👈 Hooked to dynamic platform performance location venue inputs
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ],
@@ -162,7 +201,7 @@ class EventDetailsPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'Experience an unforgettable night featuring live artistic performances, jaw-dropping set designs, and incredible soundscapes. This highly anticipated event brings local talent and global productions together under one roof. Don\'t miss out on grabbing your spots!',
+                        description, // 👈 Hooked to dynamic structural show information details
                         style: TextStyle(
                           fontSize: 15,
                           color: Colors.grey[700],
@@ -210,28 +249,31 @@ class EventDetailsPage extends StatelessWidget {
                 top: false,
                 child: Row(
                   children: [
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          'Price From',
+                        const Text(
+                          'Price Range',
                           style: TextStyle(color: Colors.grey, fontSize: 12),
                         ),
                         Text(
-                          '₱1,500',
-                          style: TextStyle(
-                            fontSize: 20,
+                          price, // 👈 Hooked to dynamic ticket matrix range fields (e.g. ₱500 - ₱2500)
+                          style: const TextStyle(
+                            fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: Colors.deepPurple,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(width: 24),
+                    const SizedBox(width: 16),
                     Expanded(
                       child: ElevatedButton(
-                        onPressed: () {},
+                        // 5. Click action dynamically redirects external systems or remains null if empty
+                        onPressed: vendorUrl.isNotEmpty
+                            ? () => _redirectToVendor(context, vendorUrl)
+                            : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.deepPurple,
                           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -239,11 +281,13 @@ class EventDetailsPage extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
-                          'Book Showtimes',
-                          style: TextStyle(
+                        child: Text(
+                          vendorUrl.isNotEmpty
+                              ? 'Book via $vendorName'
+                              : 'Tickets Unavailable', // 👈 Reads text strings dynamically (Ticket2Me)
+                          style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
